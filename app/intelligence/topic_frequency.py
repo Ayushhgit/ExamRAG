@@ -3,6 +3,18 @@ from typing import List, Dict
 import re
 from collections import Counter
 
+# Domain specific noise words
+STOPWORDS = {
+    "question", "questions", "answer", "marks", "explain",
+    "define", "describe", "what", "why", "how", "discuss",
+    "following", "given", "state", "paper", "exam"
+}
+
+def normalize_topic(topic: str) -> str:
+    """Normalize topic string for consistent counting."""
+    topic = topic.strip()
+    topic = re.sub(r"\s+", " ", topic)
+    return topic.title()
 
 def compute_topic_frequency(docs: List[Document]) -> List[Dict[str, any]]:
     """
