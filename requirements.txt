@@ -1,3 +1,9 @@
 langchain-huggingface
 langchain-community
 faiss-cpu
+langchain
+groq
+langchain-core
+pydantic
+tiktoken
+langchain-groq

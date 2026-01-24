@@ -155,26 +155,11 @@ Answer:"""
 def run_exam_analysis(
     context: str,
     query: str,
-    model: str = "gpt-4o",
-    temperature: float = 0.3
+    model: str = "llama3-8b-8192",
+    temperature: float = 0.2
 ) -> Dict:
     """
     Analyze exam patterns and predict likely questions.
-    
-    Args:
-        context: Prepared context from builder.py
-        query: Student's query (e.g., "What questions are likely?")
-        model: LLM model to use
-        temperature: Lower = more focused, higher = more creative
-        
-    Returns:
-        Structured dictionary with predictions, topics, tips, confidence
-        
-    Example:
-        >>> analysis = run_exam_analysis(context, "Predict Physics questions for 2024")
-        >>> print(f"Confidence: {analysis['confidence_score']}")
-        >>> for q in analysis['predicted_questions']:
-        ...     print(f"- {q['question']} ({q['difficulty']})")
     """
     # Setup parser
     parser = PydanticOutputParser(pydantic_object=ExamAnalysisOutput)
@@ -187,7 +172,7 @@ def run_exam_analysis(
     )
     
     # Create chain
-    llm = ChatOpenAI(model=model, temperature=temperature)
+    llm = ChatGroq(model=model, temperature=temperature)
     chain = prompt | llm | parser
     
     # Run
