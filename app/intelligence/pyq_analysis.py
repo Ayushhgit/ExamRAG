@@ -49,11 +49,16 @@ def detect_repeated_questions(
     # eps = 1 - similarity_threshold (convert similarity to distance)
     print(f"🎯 Clustering with threshold={similarity_threshold}...")
     eps = 1 - similarity_threshold
+    
+    # Convert similarity (1 is identical) to distance (0 is identical)
+    # Clip to avoid negative values due to float precision (e.g. 1.00000001 -> -1e-8)
+    distance_matrix = np.maximum(0, 1 - similarity_matrix)
+    
     clustering = DBSCAN(
         eps=eps,
         min_samples=min_cluster_size,
         metric='precomputed'
-    ).fit(1 - similarity_matrix)  # Convert similarity to distance
+    ).fit(distance_matrix)
     
     labels = clustering.labels_
     n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
@@ -116,8 +121,36 @@ def detect_repeated_questions(
     # Sort by cluster size (most repeated first)
     patterns.sort(key=lambda x: x["cluster_size"], reverse=True)
     
-    print(f"✅ Detected {len(patterns)} repeated patterns")
-    
+    # -------------------------------------------------------------------------
+    # FALLBACK FOR SMALL DATASETS
+    # If no repeated patterns are found (patterns list is empty or very small),
+    # include unique questions (DBSCAN noise points, label -1) so the LLM has
+    # at least some context to work with.
+    # -------------------------------------------------------------------------
+    if len(patterns) == 0:
+        print("⚠️ No repeated patterns found. Falling back to unique questions Analysis.")
+        
+        noise_indices = [i for i, label in enumerate(labels) if label == -1]
+        
+        # Limit fallback to top 20 to avoid token overflow
+        for idx in noise_indices[:20]:
+            doc = pyq_docs[idx]
+            patterns.append({
+                "pattern_id": f"unique_{idx}",
+                "cluster_size": 1,
+                "questions": [{
+                    "text": doc.page_content,
+                    "year": doc.metadata.get("year"),
+                    "source": doc.metadata.get("source"),
+                    "subject": doc.metadata.get("subject"),
+                }],
+                "avg_similarity": 1.0,  # Self-similarity
+                "pattern_type": "single_occurrence",
+                "years": [doc.metadata.get("year")] if doc.metadata.get("year") else [],
+                "subject": doc.metadata.get("subject")
+            })
+            
+    print(f"✅ Detected {len(patterns)} patterns (including single occurrences)")
     return patterns
 
 

@@ -81,11 +81,17 @@ Context (from textbooks and past papers):
 
 Student's Query: {query}
 
+CRITICAL RULES:
+1. **NO HALLUCINATION**: Only use questions and years EXPLICITLY mentioned in the Context.
+2. **STRICT YEAR CHECK**: If the Context only mentions 2022, 2023, 2024, do NOT invent 2018, 2019, 2020.
+3. **INSUFFICIENT DATA**: If the Context does not contain pattern data or specific questions, state "Insufficient data to predict" instead of guessing.
+4. **EVIDENCE BASED**: Every predicted question must interpret a specific part of the Context.
+
 Based on the context above, analyze the exam patterns and provide:
 1. Predicted questions most likely to appear (based on frequency and patterns)
 2. High-priority topics to focus on
 3. Strategic exam tips
-4. Your confidence level in these predictions
+4. Your confidence level in these predictions (if patterns are missing, confidence should be low)
 
 {format_instructions}
 
@@ -148,6 +154,15 @@ Structure your answer to:
 Answer:"""
 
 
+HYDE_TEMPLATE = """You are an AI assistant helping a student find relevant exam questions.
+Please generate 3 hypothetical exam questions that are semantically similar to the user's query but phrased differently.
+These questions will be used to expanded the search query to find more relevant documents.
+
+User Query: {query}
+
+Provide ONLY the 3 questions separated by newlines. No numbering or extra text."""
+
+
 # ============================================================================
 # CHAIN FUNCTIONS
 # ============================================================================
@@ -189,20 +204,6 @@ def run_study_planner(
 ) -> Dict:
     """
     Generate a personalized study plan.
-    
-    Args:
-        context: Prepared context from builder.py
-        query: Student's request (e.g., "Create 7-day study plan for Physics")
-        model: LLM model to use
-        temperature: Slightly higher for creative planning
-        
-    Returns:
-        Structured dictionary with day-by-day plan
-        
-    Example:
-        >>> plan = run_study_planner(context, "7-day plan for thermodynamics exam")
-        >>> for day in plan['plan']:
-        ...     print(f"Day {day['day']}: {day['topic']} ({day['estimated_hours']}h)")
     """
     parser = PydanticOutputParser(pydantic_object=StudyPlanOutput)
     
@@ -212,7 +213,7 @@ def run_study_planner(
         partial_variables={"format_instructions": parser.get_format_instructions()}
     )
     
-    llm = ChatOpenAI(model=model, temperature=temperature)
+    llm = ChatGroq(model=model, temperature=temperature)
     chain = prompt | llm | parser
     
     result = chain.invoke({"context": context, "query": query})
@@ -223,7 +224,7 @@ def run_study_planner(
 def run_concept_explainer(
     context: str,
     query: str,
-    model: str = "gpt-4o",
+    model: str = "llama-3.1-8b-instant",
     temperature: float = 0.4
 ) -> Dict:
     """
@@ -237,7 +238,7 @@ def run_concept_explainer(
         partial_variables={"format_instructions": parser.get_format_instructions()}
     )
     
-    llm = ChatOpenAI(model=model, temperature=temperature)
+    llm = ChatGroq(model=model, temperature=temperature)
     chain = prompt | llm | parser
     
     result = chain.invoke({"context": context, "query": query})
@@ -248,7 +249,7 @@ def run_concept_explainer(
 def run_general_answer(
     context: str,
     query: str,
-    model: str = "gpt-4o",
+    model: str = "llama-3.1-8b-instant",
     temperature: float = 0.3
 ) -> str:
     """
@@ -259,7 +260,7 @@ def run_general_answer(
         input_variables=["context", "query"]
     )
     
-    llm = ChatOpenAI(model=model, temperature=temperature)
+    llm = ChatGroq(model=model, temperature=temperature)
     chain = prompt | llm
     
     result = chain.invoke({"context": context, "query": query})
@@ -267,10 +268,37 @@ def run_general_answer(
     return result.content
 
 
+def run_query_expansion(
+    query: str,
+    model: str = "llama-3.1-8b-instant"
+) -> str:
+    """
+    Expand user query into multiple variations (HyDE).
+    Returns the original query concatenated with generated variations.
+    """
+    prompt = PromptTemplate(
+        template=HYDE_TEMPLATE,
+        input_variables=["query"]
+    )
+    
+    llm = ChatGroq(model=model, temperature=0.7) # Higher temp for creativity
+    chain = prompt | llm
+    
+    try:
+        response = chain.invoke({"query": query})
+        variations = response.content.replace("\n", " ")
+        print(f"🧠 HyDE Expanded: {variations}")
+        # Combine original query (weighted more) with variations
+        return f"{query} {query} {variations}"
+    except Exception as e:
+        print(f"⚠️ HyDE failed, using original query: {e}")
+        return query
+
+
 def auto_route_query(
     context: str,
     query: str,
-    model: str = "gpt-4o"
+    model: str = "llama-3.1-8b-instant"
 ) -> Dict:
     """
     Automatically route query to the appropriate chain based on intent.

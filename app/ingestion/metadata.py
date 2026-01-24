@@ -4,7 +4,7 @@ Responsibility: Enrich documents with normalized metadata.
 """
 
 from typing import Literal, Optional
-from langchain.schema import Document
+from langchain_core.documents import Document
 from datetime import datetime
 
 

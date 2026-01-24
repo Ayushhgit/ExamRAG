@@ -6,8 +6,8 @@ Scope: Apply different chunking strategies for books vs question papers.
 """
 
 from typing import Literal
-from langchain.schema import Document
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
 # Chunking configurations for different source types
@@ -18,9 +18,18 @@ CHUNKING_CONFIG = {
         "separators": ["\n\n", "\n", ". ", " ", ""],
     },
     "question_paper": {
-        "chunk_size": 500,
-        "chunk_overlap": 50,
-        "separators": ["\n\n", "\n", ". ", " ", ""],
+        # Semantic Chunking for Questions
+        # Try to split by question numbers first to keep questions intact
+        "chunk_size": 800,  # Increased size to fit full questions
+        "chunk_overlap": 0, # No overlap needed if splitting by question boundary
+        "separators": [
+            r"(?=\n\d+\s*[\.)])",   # Lookahead: newline + number + dot/paren (e.g. \n1. or \n1))
+            r"(?=\nQ\d+)",          # Lookahead: newline + Q + number (e.g. \nQ1)
+            "\n\n",
+            "\n",
+            ". "
+        ],
+        "is_separator_regex": True
     }
 }
 
@@ -60,7 +69,7 @@ def chunk_documents(
         chunk_overlap=config["chunk_overlap"],
         separators=config["separators"],
         length_function=len,
-        is_separator_regex=False,
+        is_separator_regex=config.get("is_separator_regex", False),
     )
     
     # Split documents and preserve metadata

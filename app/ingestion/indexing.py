@@ -7,7 +7,7 @@ Scope: Load → Enrich → Chunk → Return Documents (NO embeddings, NO vector 
 
 from pathlib import Path
 from typing import Literal, Optional
-from langchain.schema import Document
+from langchain_core.documents import Document
 
 from .loaders import load_pdf_directory, load_pdf, load_multiple_pdfs
 from .metadata import enrich_metadata_batch, infer_metadata_from_filename
@@ -248,8 +248,16 @@ def build_documents_auto_infer(
     all_documents = []
     
     for pdf_path in pdf_paths:
-        print(f"\n📄 Processing: {Path(pdf_path).name}")
+        file_name = Path(pdf_path).name
+        print(f"\n📄 Processing: {file_name}")
         
+        # Data Validation Guard
+        # Check if filename roughly matches expected pattern to help user
+        if "_QP" not in file_name and "_Book" not in file_name:
+             print(f"⚠️  WARNING: Filename '{file_name}' does not follow convention!")
+             print("    Expected: 'Subject_Year_QP.pdf' or 'Subject_Book.pdf'")
+             print("    This file might be skipped or mislabeled. Please rename it.")
+
         # Try to infer metadata from filename
         inferred = infer_metadata_from_filename(pdf_path)
         

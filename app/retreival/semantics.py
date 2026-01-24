@@ -14,18 +14,9 @@ def retrieve_documents(
     NOTE:
     - FAISS does NOT support metadata filtering natively
     - Filtering is applied post-retrieval in Python
-
-    Args:
-        query: Search query
-        retriever: Vector store retriever
-        filters: Metadata filters (e.g., {"source_type": "question_paper", "year": 2023})
-        k: Number of documents to retrieve before filtering
-
-    Returns:
-        Filtered list of relevant Documents
     """
     # Step 1: Retrieve semantically similar documents
-    docs = retriever.get_relevant_documents(query)
+    docs = retriever.invoke(query)
 
     if not filters:
         return docs[:k]

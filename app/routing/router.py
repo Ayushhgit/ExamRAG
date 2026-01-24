@@ -13,7 +13,8 @@ def route_query(query: str) -> str:
 
     strong_exam_keywords = [
         "exam", "question paper", "previous year", "pyq",
-        "marks", "syllabus", "exam pattern", "mock test"
+        "marks", "syllabus", "exam pattern", "mock test",
+        "predict", "likely", "important", "repeated", "trend", "weightage"
     ]
 
     weak_exam_keywords = [

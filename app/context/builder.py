@@ -38,7 +38,7 @@ def build_exam_context(
     available_tokens = max_tokens - overhead_tokens
     
     # Section 1: PYQ Patterns (highest priority - exam intelligence)
-    if pyq_patterns:
+    if pyq_patterns is not None:
         pattern_section = _build_pattern_section(
             pyq_patterns,
             max_tokens=int(available_tokens * 0.3)  # 30% of budget
@@ -118,7 +118,8 @@ def _build_pattern_section(patterns: List[Dict], max_tokens: int) -> str:
     if patterns_to_include:
         lines.extend(patterns_to_include)
     else:
-        lines.append("(No patterns fit in token budget)")
+        # Explicit signal to LLM to prevent hallucination
+        lines.append("(No repeated patterns detected in the available documents. Insufficient data for trend analysis.)")
     
     return "\n".join(lines)
 
