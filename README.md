@@ -221,36 +221,36 @@ ExamRAG/
 
 ```
                     ┌─────────────┐
-                    │   PDF Input  │
-                    │ (PYQs+Books) │
+                    │   PDF Input │
+                    │ (PYQs+Books)│
                     └──────┬──────┘
                            │
                     ┌──────▼──────┐
-                    │  Ingestion   │  OCR → Chunking → Metadata
+                    │  Ingestion  │  OCR → Chunking → Metadata
                     └──────┬──────┘
                            │
                     ┌──────▼──────┐
-                    │  FAISS Index │  Vector Store + BM25
+                    │  FAISS Index│  Vector Store + BM25
                     └──────┬──────┘
                            │
               ┌────────────┼────────────┐
               │            │            │
-      ┌───────▼──────┐ ┌──▼───┐ ┌──────▼──────┐
-      │  Intelligence │ │ RAG  │ │   Hybrid    │
-      │   Pipeline    │ │Query │ │   Search    │
-      └───────┬──────┘ └──┬───┘ └──────┬──────┘
+      ┌───────▼──────┐ ┌───▼───┐ ┌──────▼──────┐
+      │  Intelligence│ │  RAG  │ │   Hybrid    │
+      │   Pipeline   │ │ Query │ │   Search    │
+      └───────┬──────┘ └───┬───┘ └──────┬──────┘
               │            │            │
-   Extract → Classify     │     FAISS + BM25
-   → Topics → Predict     │     → Rerank
+   Extract → Classify      │     FAISS + BM25
+   → Topics → Predict      │     → Rerank
               │            │            │
               └────────────┼────────────┘
                            │
                     ┌──────▼──────┐
-                    │   LLM Layer  │  Groq (Llama 3.1)
+                    │   LLM Layer │  Groq (Llama 3.1)
                     └──────┬──────┘
                            │
                     ┌──────▼──────┐
-                    │   Response   │
+                    │   Response  │
                     └─────────────┘
 ```
 
